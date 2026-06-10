@@ -298,3 +298,20 @@ theorem ConcaveOn.strictMonoOn (hf : ConcaveOn 𝕜 s f) {x y : 𝕜} (hy : y �
 theorem ConcaveOn.strictAntiOn (hf : ConcaveOn 𝕜 s f) {x y : 𝕜} (hx : x ∈ s) (hxy : x < y)
     (hxy' : f y < f x) : StrictAntiOn f (s ∩ .Ici y) := by
   simpa using (neg_convexOn_iff.mpr hf |>.strictMonoOn hx hxy <| neg_lt_neg hxy').neg
+
+/-- A strictly concave function on `Set.Ici 0` vanishing at `0` is strictly subadditive:
+`f (x + y) < f x + f y` for positive `x`, `y`. Each of `x`, `y` is a strict convex
+combination of `0` and `x + y`; apply strict concavity twice and add. -/
+theorem StrictConcaveOn.subadditive_of_map_zero (hf : StrictConcaveOn 𝕜 (Set.Ici 0) f)
+    (h0 : f 0 = 0) {x y : 𝕜} (hx : 0 < x) (hy : 0 < y) :
+    f (x + y) < f x + f y := by
+  have := hf.2 (show (0 : 𝕜) ∈ Set.Ici 0 by norm_num)
+    (show x + y ∈ Set.Ici 0 by norm_num; linarith) (by linarith)
+  have := @this (y / (x + y)) (x / (x + y)) (by positivity) (by positivity)
+    (by rw [← add_div, div_eq_iff] <;> linarith)
+  simp_all +decide [mul_comm, div_eq_inv_mul]
+  have := ‹∀ ⦃a b : 𝕜⦄, 0 < a → 0 < b → a + b = 1 → b * f (x + y) < f (b * (x + y))›
+    (show 0 < x / (x + y) by positivity) (show 0 < y / (x + y) by positivity)
+    (by rw [← add_div, div_self <| by positivity])
+  simp_all +decide [div_eq_inv_mul, mul_comm, mul_left_comm, ne_of_gt (add_pos hx hy)]
+  nlinarith [mul_inv_cancel_left₀ (by linarith : (x + y) ≠ 0) (f (x + y))]
